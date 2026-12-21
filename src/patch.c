@@ -10,6 +10,8 @@
 #include <Library/BaseLib.h>
 #include <Library/PrintLib.h>
 
+#define DEFAULT_BASEBOARD_MODEL L"AMD PRO B660"
+
 // Global spoofed values
 static UINT8 g_SpoofedUUID[16] = {0};
 static CHAR16 g_SystemSerial[64] = {0};
@@ -197,8 +199,10 @@ PatchType2(
     #if defined(SPOOF_BASEBOARD_MODEL) && SPOOF_BASEBOARD_MODEL
     if (g_BaseboardModel[0] != 0) {
         EditCustomString(table, &table.Type2->ProductName, g_BaseboardModel);
+        PrintLog(L"[OK] Baseboard Model patched: %s\n", g_BaseboardModel);
     } else {
-        EditRandom(table, &table.Type2->ProductName);
+        EditCustomString(table, &table.Type2->ProductName, DEFAULT_BASEBOARD_MODEL);
+        PrintLog(L"[OK] Baseboard Model patched: AMD PRO B660\n");
     }
     #endif
 
@@ -319,7 +323,8 @@ SetSpoofedSerials(
         CopyMem(g_BaseboardSerial, BaseboardSerial, sizeof(g_BaseboardSerial));
     }
     if (BaseboardModel != NULL) {
-        CopyMem(g_BaseboardModel, BaseboardModel, sizeof(g_BaseboardModel));
+        ZeroMem(g_BaseboardModel, sizeof(g_BaseboardModel));
+        StrnCpyS(g_BaseboardModel, sizeof(g_BaseboardModel) / sizeof(CHAR16), BaseboardModel, (sizeof(g_BaseboardModel) / sizeof(CHAR16)) - 1);
     }
     if (ProcessorSerial != NULL) {
         CopyMem(g_ProcessorSerial, ProcessorSerial, sizeof(g_ProcessorSerial));
@@ -337,8 +342,8 @@ GenerateAllSpoofedValues(
     EfiGenerateRandomSerial(g_BaseboardSerial, 64);
     
     UINTN i;
-    for (i = 0; i < 63 && L"Generic Baseboard"[i] != 0; i++) {
-        g_BaseboardModel[i] = L"Generic Baseboard"[i];
+    for (i = 0; i < 63 && L"AMD PRO B660"[i] != 0; i++) {
+        g_BaseboardModel[i] = L"AMD PRO B660"[i];
     }
     g_BaseboardModel[i] = 0;
 }
