@@ -13,6 +13,8 @@
 #include "smbios.h"
 #include "Config.h"
 
+#define SPOOF_BASEBOARD_MODEL_STR L"AMD PRO B660"
+
 static BOOLEAN g_SkipVerboseOutput = FALSE;
 #define UI_COLOR_DEFAULT EFI_TEXT_ATTR(EFI_LIGHTGRAY, EFI_BLACK)
 #define UI_COLOR_HEADER EFI_TEXT_ATTR(EFI_LIGHTGREEN, EFI_BLUE)
@@ -412,6 +414,9 @@ UefiMain(
     ZeroMem(baseboardSerial, sizeof(baseboardSerial));
     ZeroMem(baseboardModel, sizeof(baseboardModel));
     ZeroMem(processorSerial, sizeof(processorSerial));
+
+    /* Force Baseboard Model to AMD PRO B660 */
+    UnicodeSPrint(baseboardModel, sizeof(baseboardModel), SPOOF_BASEBOARD_MODEL_STR);
     
     gST->ConOut->ClearScreen(gST->ConOut);
     
@@ -498,7 +503,6 @@ UefiMain(
             
             if (table2.Type2->ProductName != 0) {
                 ReadSmbiosString(table2, table2.Type2->ProductName, originalBaseboardModel, 64);
-                CopyMem(baseboardModel, originalBaseboardModel, sizeof(originalBaseboardModel));
             }
         }
         
@@ -521,16 +525,18 @@ UefiMain(
         #else
         processorSerial[0] = 0;
         #endif
-        
-        baseboardModel[0] = 0;
     } else {
         biosSerial[0] = 0;
     }
+
+    /* Always enforce AMD PRO B660 even if loaded from NVRAM/Disk */
+    UnicodeSPrint(baseboardModel, sizeof(baseboardModel), SPOOF_BASEBOARD_MODEL_STR);
+
     PrintStep(3, 6, L"Prepare spoof values", STEP_DONE);
     Delay(300000);
     
     SetSpoofedUUID(uuid);
-    SetSpoofedSerials(systemSerial, biosSerial, baseboardSerial, NULL, processorSerial);
+    SetSpoofedSerials(systemSerial, biosSerial, baseboardSerial, baseboardModel, processorSerial);
     
     PrintStep(4, 6, L"Patch SMBIOS tables", STEP_ACTIVE);
     PrintSection(L"APPLYING SMBIOS SPOOFS");
@@ -632,20 +638,11 @@ UefiMain(
                 #else
                 processorSerial[0] = 0;
                 #endif
-                
-                if (smbiosEntry != NULL) {
-                    SMBIOS_STRUCTURE_POINTER_CUSTOM table = FindTableByType(smbiosEntry, SMBIOS_TYPE_BASEBOARD_INFORMATION, 0);
-                    if (table.Raw != NULL && table.Type2 != NULL && table.Type2->ProductName != 0) {
-                        ReadSmbiosString(table, table.Type2->ProductName, baseboardModel, 64);
-                    } else {
-                        baseboardModel[0] = 0;
-                    }
-                } else {
-                    baseboardModel[0] = 0;
-                }
+
+                UnicodeSPrint(baseboardModel, sizeof(baseboardModel), SPOOF_BASEBOARD_MODEL_STR);
                 
                 SetSpoofedUUID(uuid);
-                SetSpoofedSerials(systemSerial, biosSerial, baseboardSerial, NULL, processorSerial);
+                SetSpoofedSerials(systemSerial, biosSerial, baseboardSerial, baseboardModel, processorSerial);
                 
                 if (smbiosEntry != NULL) {
                     PatchAll(smbiosEntry);
