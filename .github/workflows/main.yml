@@ -1,0 +1,40 @@
+name: Build EFI
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential uuid-dev nasm iasl python3 python3-distutils
+
+      - name: Clone EDK2
+        run: |
+          git clone --depth 1 https://github.com/tianocore/edk2.git ~/edk2
+          cd ~/edk2
+          git submodule update --init --recursive --depth 1
+
+      - name: Build SmbiosSpooferV2.efi
+        run: |
+          export WORKSPACE=~/edk2
+          export PACKAGES_PATH=$WORKSPACE:$GITHUB_WORKSPACE
+          cd ~/edk2
+          source edksetup.sh
+          make -C BaseTools
+          build -a X64 -b RELEASE -t GCC5 -p $GITHUB_WORKSPACE/SmbiosSpooferV2.dsc
+
+      - name: Upload EFI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmbiosSpooferV2-EFI
+          path: ~/edk2/Build/SmbiosSpooferV2/RELEASE_GCC5/X64/SmbiosSpooferV2.efi
