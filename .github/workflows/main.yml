@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04   # ubuntu-latest ऐवजी ubuntu-22.04 वापरा
 
     steps:
       - name: Checkout repository
@@ -31,10 +31,10 @@ jobs:
           cd ~/edk2
           source edksetup.sh
           make -C BaseTools
-          build -a X64 -b RELEASE -t GCC5 -p $GITHUB_WORKSPACE/SmbiosSpooferV2.dsc
+          build -a X64 -b RELEASE -t GCC -p $GITHUB_WORKSPACE/SmbiosSpooferV2.dsc
 
       - name: Upload EFI artifact
         uses: actions/upload-artifact@v4
         with:
           name: SmbiosSpooferV2-EFI
-          path: ~/edk2/Build/SmbiosSpooferV2/RELEASE_GCC5/X64/SmbiosSpooferV2.efi
+          path: ~/edk2/Build/SmbiosSpooferV2/RELEASE_GCC/X64/SmbiosSpooferV2.efi
